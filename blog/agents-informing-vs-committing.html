@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Split informing from committing: rules for user-facing agents — Aleksei Ryzhkov</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="description" content="An AI assistant told a tenant she could delay rent, and she was evicted. The failure was a commitment, not a wrong fact. Rules for agents that talk to users on your behalf." />
+    <link rel="canonical" href="https://a1eks.com/blog/agents-informing-vs-committing.html" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://a1eks.com/blog/agents-informing-vs-committing.html" />
+    <meta property="og:title" content="Split informing from committing: rules for user-facing agents" />
+    <meta property="og:description" content="An AI assistant told a tenant she could delay rent, and she was evicted. The failure was a commitment, not a wrong fact. Rules for agents that talk to users on your behalf." />
+    <meta property="og:image" content="https://a1eks.com/img/blog/agents-informing-vs-committing.jpg" />
+    <meta property="article:published_time" content="2026-11-30" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="shortcut icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/css/normalize.css">
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/custom.css">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-GS7V13EPN1"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date()); gtag('config', 'G-GS7V13EPN1');
+    </script>
+    <script type="application/ld+json">
+    {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Split informing from committing: rules for user-facing agents",
+  "description": "An AI assistant told a tenant she could delay rent, and she was evicted. The failure was a commitment, not a wrong fact. Rules for agents that talk to users on your behalf.",
+  "datePublished": "2026-11-30",
+  "author": {
+    "@type": "Person",
+    "name": "Aleksei Ryzhkov",
+    "url": "https://a1eks.com"
+  },
+  "url": "https://a1eks.com/blog/agents-informing-vs-committing.html"
+}
+    </script>
+  </head>
+  <body>
+    <div class="preloader">
+      <div class="preloader-animation"><div class="preloader-spinner"></div></div>
+    </div>
+
+    <nav class="fw-topnav">
+      <div class="fw-topnav-inner">
+        <a href="/index.html" class="fw-nav-brand">
+          <img src="/img/profile.jpg" class="fw-nav-brand-photo" alt="Aleksei Ryzhkov">
+          <div>
+            <span class="fw-nav-brand-name">Aleksei Ryzhkov</span>
+            <span class="fw-nav-brand-tagline">Python Backend Developer</span>
+          </div>
+        </a>
+        <button class="fw-nav-toggle" id="fw-nav-toggle" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+        <ul class="fw-nav-links" id="fw-nav-links">
+          <li><a href="/index.html">About</a></li>
+          <li><a href="/resume.html">Resume</a></li>
+          <li><a href="/portfolio.html">Portfolio</a></li>
+          <li><a href="/blog.html" class="nav-active">Blog</a></li>
+          <li><a href="/contact.html">Contact</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <div class="page-wrapper">
+      <div class="page-content site-content">
+        <div class="content-area">
+          <div class="single-page-content">
+            <div class="content-wrapper">
+
+              <div class="project-page-header">
+                <a href="/blog.html" class="back-link">&larr; Back to Blog</a>
+                <h1>Split informing from committing: rules for user-facing agents</h1>
+                <p class="post-meta">
+                  <span>2026-11-30</span>
+                  &nbsp;·&nbsp;
+<span class="post-tag">Agents</span> <span class="post-tag">LLM</span> <span class="post-tag">MCP</span> <span class="post-tag">SystemDesign</span>
+                </p>
+              </div>
+
+              <div class="post-cover" style="margin-bottom:32px;">
+                <img src="/img/blog/agents-informing-vs-committing.jpg" alt="Split informing from committing: rules for user-facing agents"
+                     style="max-width:100%;height:auto;max-height:480px;display:block;margin:0 auto;border-radius:8px;box-shadow:0 2px 16px rgba(0,0,0,.1)">
+              </div>
+
+              <div class="post-body">
+<p>An AI assistant told a tenant she could delay rent. She was evicted.</p>
+
+<p>The case surfaced this week on Hacker News, and I only have the headline-level facts. The failure shape is still worth a post: it is the one I expect most wherever agents are wired into customer-facing channels.</p>
+
+<p>This is not a hallucination in the usual sense. Nobody was hurt by a wrong fact. Somebody was hurt by a commitment: a system with no authority to change payment terms said something a reasonable person would rely on. The landlord owns that statement, whether or not anyone approved it.</p>
+
+<p>Rules I would apply to any agent that talks to users on my behalf:</p>
+
+<ul>
+  <li>Split informing from committing. "Here is the late fee policy" is retrieval. "You can pay next week" is a decision. Different tools, different permissions.</li>
+  <li>If there is no approve_extension tool, the agent cannot grant an extension. Keep the tool list short and let policy live there, not in the prompt.</li>
+  <li>Script the refusal: "I cannot approve this, a person will follow up today." Log every handoff and alert on it.</li>
+  <li>Add eval cases where the helpful answer is no. A model tuned to be helpful will drift toward yes.</li>
+</ul>
+
+<p>The same principle appeared in a second story this week: a report on Google's MCP servers for Workspace says the Gmail one can't send email. Read by default, write when you decide.</p>
+
+<p>My take: an agent that sometimes says "I need to check with a human" is worth more than one that is helpful all the way to a courtroom.</p>
+
+<h3>Sources</h3>
+<ul>
+  <li><a href="https://drmahfouz.substack.com/p/woman-evicted-after-landlords-ai" target="_blank" rel="noopener">https://drmahfouz.substack.com/p/woman-evicted-after-landlords-ai</a></li>
+  <li><a href="https://techstackups.com/articles/google-workspace-ai-agents-mcp/" target="_blank" rel="noopener">https://techstackups.com/articles/google-workspace-ai-agents-mcp/</a></li>
+</ul>
+              </div>
+
+              <div class="p-30"></div>
+              <a href="/blog.html" class="back-link">&larr; Back to Blog</a>
+
+            </div>
+          </div>
+
+          <footer class="site-footer clearfix">
+            <div class="footer-social">
+              <ul class="footer-social-links">
+                <li><a href="https://github.com/e1teck/" target="_blank">GitHub</a></li>
+                <li><a href="https://t.me/the_a1eks" target="_blank">Telegram</a></li>
+                <li><a href="https://twitter.com/Alexey38483641" target="_blank">Twitter</a></li>
+                <li><a href="https://www.linkedin.com/in/the-a1eks" target="_blank">LinkedIn</a></li>
+              </ul>
+            </div>
+            <div class="footer-copyrights">
+              <p>© 2020 Aleksei Ryzhkov. All rights reserved.</p>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+
+    <script src="/js/jquery-2.1.3.min.js"></script>
+    <script src="/js/imagesloaded.pkgd.min.js"></script>
+    <script src="/js/app.js"></script>
+  </body>
+</html>
