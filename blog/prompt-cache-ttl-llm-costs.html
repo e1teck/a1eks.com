@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Prompt Cache TTL: How Idle Pauses Quietly Inflate Your LLM Bill — Aleksei Ryzhkov</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="description" content="Claude&#x27;s prompt cache expires after 5 minutes, GPT&#x27;s after 30, and an idle pause past the TTL can turn a cheap cache read into a 25x rewrite. How to find the leak and what to check first." />
+    <link rel="canonical" href="https://a1eks.com/blog/prompt-cache-ttl-llm-costs.html" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://a1eks.com/blog/prompt-cache-ttl-llm-costs.html" />
+    <meta property="og:title" content="Prompt Cache TTL: How Idle Pauses Quietly Inflate Your LLM Bill" />
+    <meta property="og:description" content="Claude&#x27;s prompt cache expires after 5 minutes, GPT&#x27;s after 30, and an idle pause past the TTL can turn a cheap cache read into a 25x rewrite. How to find the leak and what to check first." />
+    <meta property="og:image" content="https://a1eks.com/img/blog/prompt-cache-ttl-llm-costs.jpg" />
+    <meta property="article:published_time" content="2026-12-03" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="shortcut icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/css/normalize.css">
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/custom.css">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-GS7V13EPN1"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date()); gtag('config', 'G-GS7V13EPN1');
+    </script>
+    <script type="application/ld+json">
+    {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Prompt Cache TTL: How Idle Pauses Quietly Inflate Your LLM Bill",
+  "description": "Claude's prompt cache expires after 5 minutes, GPT's after 30, and an idle pause past the TTL can turn a cheap cache read into a 25x rewrite. How to find the leak and what to check first.",
+  "datePublished": "2026-12-03",
+  "author": {
+    "@type": "Person",
+    "name": "Aleksei Ryzhkov",
+    "url": "https://a1eks.com"
+  },
+  "url": "https://a1eks.com/blog/prompt-cache-ttl-llm-costs.html"
+}
+    </script>
+  </head>
+  <body>
+    <div class="preloader">
+      <div class="preloader-animation"><div class="preloader-spinner"></div></div>
+    </div>
+
+    <nav class="fw-topnav">
+      <div class="fw-topnav-inner">
+        <a href="/index.html" class="fw-nav-brand">
+          <img src="/img/profile.jpg" class="fw-nav-brand-photo" alt="Aleksei Ryzhkov">
+          <div>
+            <span class="fw-nav-brand-name">Aleksei Ryzhkov</span>
+            <span class="fw-nav-brand-tagline">Python Backend Developer</span>
+          </div>
+        </a>
+        <button class="fw-nav-toggle" id="fw-nav-toggle" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+        <ul class="fw-nav-links" id="fw-nav-links">
+          <li><a href="/index.html">About</a></li>
+          <li><a href="/resume.html">Resume</a></li>
+          <li><a href="/portfolio.html">Portfolio</a></li>
+          <li><a href="/blog.html" class="nav-active">Blog</a></li>
+          <li><a href="/contact.html">Contact</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <div class="page-wrapper">
+      <div class="page-content site-content">
+        <div class="content-area">
+          <div class="single-page-content">
+            <div class="content-wrapper">
+
+              <div class="project-page-header">
+                <a href="/blog.html" class="back-link">&larr; Back to Blog</a>
+                <h1>Prompt Cache TTL: How Idle Pauses Quietly Inflate Your LLM Bill</h1>
+                <p class="post-meta">
+                  <span>2026-12-03</span>
+                  &nbsp;·&nbsp;
+<span class="post-tag">LLM</span> <span class="post-tag">PromptCaching</span> <span class="post-tag">LLMCosts</span> <span class="post-tag">Agents</span>
+                </p>
+              </div>
+
+              <div class="post-cover" style="margin-bottom:32px;">
+                <img src="/img/blog/prompt-cache-ttl-llm-costs.jpg" alt="Prompt Cache TTL: How Idle Pauses Quietly Inflate Your LLM Bill"
+                     style="max-width:100%;height:auto;max-height:480px;display:block;margin:0 auto;border-radius:8px;box-shadow:0 2px 16px rgba(0,0,0,.1)">
+              </div>
+
+              <div class="post-body">
+<p>Claude's prompt cache expires after 5 minutes. GPT's after 30. That one number can cost you a quarter of your LLM bill.</p>
+
+<p>Requesty measured it this week. A warm cache read costs 0.05x the input price, a write costs 1.25x. So when a session idles past the TTL, the next request rewrites the entire conversation prefix at 25x the price of a read.</p>
+
+<p>One example: an 8-minute break in a 210,000-token Opus 5.5 session turned a $0.04 read into a $1.05 write. Across replays, pauses over 5 minutes ate 23.1% of the Claude bill and 9.3% of the GPT bill.</p>
+
+<p>What I would check first:</p>
+
+<ol>
+  <li>Log cache read tokens on every request. If they drop after a pause, that is your leak.</li>
+</ol>
+
+<ol>
+  <li>Keep the prefix byte-stable: same tool order, same system prompt, timestamps after the last cache breakpoint.</li>
+</ol>
+
+<ol>
+  <li>For chat products, a keep-alive ping after about 4.5 minutes idle saved 8-9% net. It is rejected with thinking or structured outputs on, so test before relying on it.</li>
+</ol>
+
+<ol>
+  <li>Do not turn on the 1-hour TTL from turn one. Writes cost 2x and 87-89% of sessions paid more. Enable it only after the first pause.</li>
+</ol>
+
+<ol>
+  <li>Watch long agent turns. On Anthropic the clock starts at request start, so a slow step can expire its own cache.</li>
+</ol>
+
+<p>My view: TTLs are a provider design choice and will keep moving. The durable habit is measuring hit rate by pause length, not memorizing today's number.</p>
+
+<h3>Sources</h3>
+<ul>
+  <li><a href="https://www.requesty.ai/blog/claude-5-minute-prompt-cache" target="_blank" rel="noopener">https://www.requesty.ai/blog/claude-5-minute-prompt-cache</a></li>
+</ul>
+              </div>
+
+              <div class="p-30"></div>
+              <a href="/blog.html" class="back-link">&larr; Back to Blog</a>
+
+            </div>
+          </div>
+
+          <footer class="site-footer clearfix">
+            <div class="footer-social">
+              <ul class="footer-social-links">
+                <li><a href="https://github.com/e1teck/" target="_blank">GitHub</a></li>
+                <li><a href="https://t.me/the_a1eks" target="_blank">Telegram</a></li>
+                <li><a href="https://twitter.com/Alexey38483641" target="_blank">Twitter</a></li>
+                <li><a href="https://www.linkedin.com/in/the-a1eks" target="_blank">LinkedIn</a></li>
+              </ul>
+            </div>
+            <div class="footer-copyrights">
+              <p>© 2020 Aleksei Ryzhkov. All rights reserved.</p>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+
+    <script src="/js/jquery-2.1.3.min.js"></script>
+    <script src="/js/imagesloaded.pkgd.min.js"></script>
+    <script src="/js/app.js"></script>
+  </body>
+</html>
