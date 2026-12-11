@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Agent Security: Limit What an Unpredicted Flow Can Reach — Aleksei Ryzhkov</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="description" content="Agents fail on the flows nobody designed, not the ones they did. Why scoped, per-agent API tokens and least privilege matter more than trying to list every bad path." />
+    <link rel="canonical" href="https://a1eks.com/blog/agent-security-least-privilege-tokens.html" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://a1eks.com/blog/agent-security-least-privilege-tokens.html" />
+    <meta property="og:title" content="Agent Security: Limit What an Unpredicted Flow Can Reach" />
+    <meta property="og:description" content="Agents fail on the flows nobody designed, not the ones they did. Why scoped, per-agent API tokens and least privilege matter more than trying to list every bad path." />
+    <meta property="og:image" content="https://a1eks.com/img/blog/agent-security-least-privilege-tokens.jpg" />
+    <meta property="article:published_time" content="2026-12-11" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="shortcut icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/css/normalize.css">
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/custom.css">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-GS7V13EPN1"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date()); gtag('config', 'G-GS7V13EPN1');
+    </script>
+    <script type="application/ld+json">
+    {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Agent Security: Limit What an Unpredicted Flow Can Reach",
+  "description": "Agents fail on the flows nobody designed, not the ones they did. Why scoped, per-agent API tokens and least privilege matter more than trying to list every bad path.",
+  "datePublished": "2026-12-11",
+  "author": {
+    "@type": "Person",
+    "name": "Aleksei Ryzhkov",
+    "url": "https://a1eks.com"
+  },
+  "url": "https://a1eks.com/blog/agent-security-least-privilege-tokens.html"
+}
+    </script>
+  </head>
+  <body>
+    <div class="preloader">
+      <div class="preloader-animation"><div class="preloader-spinner"></div></div>
+    </div>
+
+    <nav class="fw-topnav">
+      <div class="fw-topnav-inner">
+        <a href="/index.html" class="fw-nav-brand">
+          <img src="/img/profile.jpg" class="fw-nav-brand-photo" alt="Aleksei Ryzhkov">
+          <div>
+            <span class="fw-nav-brand-name">Aleksei Ryzhkov</span>
+            <span class="fw-nav-brand-tagline">Python Backend Developer</span>
+          </div>
+        </a>
+        <button class="fw-nav-toggle" id="fw-nav-toggle" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+        <ul class="fw-nav-links" id="fw-nav-links">
+          <li><a href="/index.html">About</a></li>
+          <li><a href="/resume.html">Resume</a></li>
+          <li><a href="/portfolio.html">Portfolio</a></li>
+          <li><a href="/blog.html" class="nav-active">Blog</a></li>
+          <li><a href="/contact.html">Contact</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <div class="page-wrapper">
+      <div class="page-content site-content">
+        <div class="content-area">
+          <div class="single-page-content">
+            <div class="content-wrapper">
+
+              <div class="project-page-header">
+                <a href="/blog.html" class="back-link">&larr; Back to Blog</a>
+                <h1>Agent Security: Limit What an Unpredicted Flow Can Reach</h1>
+                <p class="post-meta">
+                  <span>2026-12-11</span>
+                  &nbsp;·&nbsp;
+<span class="post-tag">AIAgents</span> <span class="post-tag">LLMSecurity</span> <span class="post-tag">LeastPrivilege</span>
+                </p>
+              </div>
+
+              <div class="post-cover" style="margin-bottom:32px;">
+                <img src="/img/blog/agent-security-least-privilege-tokens.jpg" alt="Agent Security: Limit What an Unpredicted Flow Can Reach"
+                     style="max-width:100%;height:auto;max-height:480px;display:block;margin:0 auto;border-radius:8px;box-shadow:0 2px 16px rgba(0,0,0,.1)">
+              </div>
+
+              <div class="post-body">
+<p>An agent is never dangerous on the flow you designed. It is dangerous on the one you did not.</p>
+
+<p>A course on agentic AI I am taking sorts agent security risks into four buckets: diverse user inputs, opaque model decisions, unpredictable environments, and untrusted external situations. The example that stayed with me is a shopping agent. A customer splits a payment across several credit cards and PayPal. The developers never modeled that sequence, the agent had no guardrail for it, and personal data was exposed.</p>
+
+<p>By the course's account, no attack was involved. The flow was simply outside the set someone had imagined.</p>
+
+<p>So I care less about listing bad flows than about limiting what an unanticipated flow can reach. With a read-only token for one table, a weird payment path cannot become a leak.</p>
+
+<p>That is why the restricted API tokens in Datasette 1.0a48 caught my eye. Its JSON API requires a key for any write, and a key can carry all permissions or only a subset. That is the right default for agents: the model gets the minimum the task needs, and the rest does not exist for it.</p>
+
+<p>My checklist before I hand an agent a credential:</p>
+
+<ul>
+  <li>A separate token per agent, never my own admin key</li>
+  <li>The smallest scope that covers the task</li>
+  <li>Write access only where the task truly needs it</li>
+  <li>Cheap revocation, so re-issuing a narrower key is routine</li>
+</ul>
+
+<p>You cannot predict every flow a user will invent. You can decide in advance what any flow is allowed to touch.</p>
+
+<h3>Sources</h3>
+<ul>
+  <li><a href="https://simonwillison.net/2026/Dec/9/datasette/" target="_blank" rel="noopener">https://simonwillison.net/2026/Dec/9/datasette/</a></li>
+  <li><a href="https://simonwillison.net/2026/Dec/8/the-datasette-json-api/" target="_blank" rel="noopener">https://simonwillison.net/2026/Dec/8/the-datasette-json-api/</a></li>
+</ul>
+              </div>
+
+              <div class="p-30"></div>
+              <a href="/blog.html" class="back-link">&larr; Back to Blog</a>
+
+            </div>
+          </div>
+
+          <footer class="site-footer clearfix">
+            <div class="footer-social">
+              <ul class="footer-social-links">
+                <li><a href="https://github.com/e1teck/" target="_blank">GitHub</a></li>
+                <li><a href="https://t.me/the_a1eks" target="_blank">Telegram</a></li>
+                <li><a href="https://twitter.com/Alexey38483641" target="_blank">Twitter</a></li>
+                <li><a href="https://www.linkedin.com/in/the-a1eks" target="_blank">LinkedIn</a></li>
+              </ul>
+            </div>
+            <div class="footer-copyrights">
+              <p>© 2020 Aleksei Ryzhkov. All rights reserved.</p>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+
+    <script src="/js/jquery-2.1.3.min.js"></script>
+    <script src="/js/imagesloaded.pkgd.min.js"></script>
+    <script src="/js/app.js"></script>
+  </body>
+</html>
