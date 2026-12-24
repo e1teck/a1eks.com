@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Ralph Loop: forgetting context on purpose beats one long agent session — Aleksei Ryzhkov</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="description" content="Why running the same prompt in fresh sessions can outperform one long agent run: state moves outside the model, and an independent check decides what gets merged." />
+    <link rel="canonical" href="https://a1eks.com/blog/ralph-loop-forgetting-context-agent-sessions.html" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://a1eks.com/blog/ralph-loop-forgetting-context-agent-sessions.html" />
+    <meta property="og:title" content="Ralph Loop: forgetting context on purpose beats one long agent session" />
+    <meta property="og:description" content="Why running the same prompt in fresh sessions can outperform one long agent run: state moves outside the model, and an independent check decides what gets merged." />
+    <meta property="og:image" content="https://a1eks.com/img/blog/ralph-loop-forgetting-context-agent-sessions.jpg" />
+    <meta property="article:published_time" content="2026-12-24" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="shortcut icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/css/normalize.css">
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/custom.css">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-GS7V13EPN1"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date()); gtag('config', 'G-GS7V13EPN1');
+    </script>
+    <script type="application/ld+json">
+    {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Ralph Loop: forgetting context on purpose beats one long agent session",
+  "description": "Why running the same prompt in fresh sessions can outperform one long agent run: state moves outside the model, and an independent check decides what gets merged.",
+  "datePublished": "2026-12-24",
+  "author": {
+    "@type": "Person",
+    "name": "Aleksei Ryzhkov",
+    "url": "https://a1eks.com"
+  },
+  "url": "https://a1eks.com/blog/ralph-loop-forgetting-context-agent-sessions.html"
+}
+    </script>
+  </head>
+  <body>
+    <div class="preloader">
+      <div class="preloader-animation"><div class="preloader-spinner"></div></div>
+    </div>
+
+    <nav class="fw-topnav">
+      <div class="fw-topnav-inner">
+        <a href="/index.html" class="fw-nav-brand">
+          <img src="/img/profile.jpg" class="fw-nav-brand-photo" alt="Aleksei Ryzhkov">
+          <div>
+            <span class="fw-nav-brand-name">Aleksei Ryzhkov</span>
+            <span class="fw-nav-brand-tagline">Python Backend Developer</span>
+          </div>
+        </a>
+        <button class="fw-nav-toggle" id="fw-nav-toggle" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+        <ul class="fw-nav-links" id="fw-nav-links">
+          <li><a href="/index.html">About</a></li>
+          <li><a href="/resume.html">Resume</a></li>
+          <li><a href="/portfolio.html">Portfolio</a></li>
+          <li><a href="/blog.html" class="nav-active">Blog</a></li>
+          <li><a href="/contact.html">Contact</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <div class="page-wrapper">
+      <div class="page-content site-content">
+        <div class="content-area">
+          <div class="single-page-content">
+            <div class="content-wrapper">
+
+              <div class="project-page-header">
+                <a href="/blog.html" class="back-link">&larr; Back to Blog</a>
+                <h1>Ralph Loop: forgetting context on purpose beats one long agent session</h1>
+                <p class="post-meta">
+                  <span>2026-12-24</span>
+                  &nbsp;·&nbsp;
+<span class="post-tag">AI Agents</span> <span class="post-tag">LLM</span> <span class="post-tag">Codex</span> <span class="post-tag">Software Engineering</span>
+                </p>
+              </div>
+
+              <div class="post-cover" style="margin-bottom:32px;">
+                <img src="/img/blog/ralph-loop-forgetting-context-agent-sessions.jpg" alt="Ralph Loop: forgetting context on purpose beats one long agent session"
+                     style="max-width:100%;height:auto;max-height:480px;display:block;margin:0 auto;border-radius:8px;box-shadow:0 2px 16px rgba(0,0,0,.1)">
+              </div>
+
+              <div class="post-body">
+<p>A loop that forgets everything on purpose can beat one long agent session.</p>
+
+<p>The pattern is called a Ralph Loop: the same prompt runs again and again, and every iteration starts from a clean context. The original is a one line bash loop. The name comes from Ralph Wiggum of The Simpsons, for stubbornness rather than intelligence.</p>
+
+<p>The Codex course I worked through contrasts it with a single long session, where three things go wrong:</p>
+
+<ul>
+  <li>Context piles up. Each task adds noise, and output quality drops.</li>
+  <li>Decisions get lost. What was agreed at the start is gone by the end.</li>
+  <li>Errors compound. A wrong conclusion in one task carries into the next.</li>
+</ul>
+
+<p>So the agent remembers nothing between iterations, and that is deliberate. State moves outside the model:</p>
+
+<ol>
+  <li>The task comes from the board, not from the chat history.</li>
+  <li>Every task gets a new session (codex exec).</li>
+  <li>Verification is a script outside the agent, something like make check.</li>
+  <li>Passing work is merged into a phase branch, and the loop picks the next task.</li>
+</ol>
+
+<p>You review the finished phase branch instead of steering each step.</p>
+
+<p>My view: the weak point is the check. If the only judge of the work is the model that wrote it, the loop just repeats its own mistakes faster. This works where verification is cheap and independent: tests, linters, a build, a deterministic comparison. For tasks where correct is a judgment call, I would still keep a person on every iteration.</p>
+
+<p>The lesson holds even without the loop: decide where state lives before you start a long agent session.</p>
+
+<h3>Sources</h3>
+<ul>
+  <li><a href="https://simonwillison.net/2026/Dec/21/claude-5-6/" target="_blank" rel="noopener">https://simonwillison.net/2026/Dec/21/claude-5-6/</a></li>
+</ul>
+              </div>
+
+              <div class="p-30"></div>
+              <a href="/blog.html" class="back-link">&larr; Back to Blog</a>
+
+            </div>
+          </div>
+
+          <footer class="site-footer clearfix">
+            <div class="footer-social">
+              <ul class="footer-social-links">
+                <li><a href="https://github.com/e1teck/" target="_blank">GitHub</a></li>
+                <li><a href="https://t.me/the_a1eks" target="_blank">Telegram</a></li>
+                <li><a href="https://twitter.com/Alexey38483641" target="_blank">Twitter</a></li>
+                <li><a href="https://www.linkedin.com/in/the-a1eks" target="_blank">LinkedIn</a></li>
+              </ul>
+            </div>
+            <div class="footer-copyrights">
+              <p>© 2020 Aleksei Ryzhkov. All rights reserved.</p>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+
+    <script src="/js/jquery-2.1.3.min.js"></script>
+    <script src="/js/imagesloaded.pkgd.min.js"></script>
+    <script src="/js/app.js"></script>
+  </body>
+</html>
