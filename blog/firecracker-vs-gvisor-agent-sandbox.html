@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Firecracker vs gVisor: choosing a sandbox for AI agents — Aleksei Ryzhkov</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="description" content="A page-cache write primitive breaks out of both Firecracker and gVisor, so isolation is not optional. How the two differ on kernels, GPU, startup time and what kind of agent fits each." />
+    <link rel="canonical" href="https://a1eks.com/blog/firecracker-vs-gvisor-agent-sandbox.html" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://a1eks.com/blog/firecracker-vs-gvisor-agent-sandbox.html" />
+    <meta property="og:title" content="Firecracker vs gVisor: choosing a sandbox for AI agents" />
+    <meta property="og:description" content="A page-cache write primitive breaks out of both Firecracker and gVisor, so isolation is not optional. How the two differ on kernels, GPU, startup time and what kind of agent fits each." />
+    <meta property="og:image" content="https://a1eks.com/img/blog/firecracker-vs-gvisor-agent-sandbox.jpg" />
+    <meta property="article:published_time" content="2026-12-28" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="shortcut icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/css/normalize.css">
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/custom.css">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-GS7V13EPN1"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date()); gtag('config', 'G-GS7V13EPN1');
+    </script>
+    <script type="application/ld+json">
+    {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Firecracker vs gVisor: choosing a sandbox for AI agents",
+  "description": "A page-cache write primitive breaks out of both Firecracker and gVisor, so isolation is not optional. How the two differ on kernels, GPU, startup time and what kind of agent fits each.",
+  "datePublished": "2026-12-28",
+  "author": {
+    "@type": "Person",
+    "name": "Aleksei Ryzhkov",
+    "url": "https://a1eks.com"
+  },
+  "url": "https://a1eks.com/blog/firecracker-vs-gvisor-agent-sandbox.html"
+}
+    </script>
+  </head>
+  <body>
+    <div class="preloader">
+      <div class="preloader-animation"><div class="preloader-spinner"></div></div>
+    </div>
+
+    <nav class="fw-topnav">
+      <div class="fw-topnav-inner">
+        <a href="/index.html" class="fw-nav-brand">
+          <img src="/img/profile.jpg" class="fw-nav-brand-photo" alt="Aleksei Ryzhkov">
+          <div>
+            <span class="fw-nav-brand-name">Aleksei Ryzhkov</span>
+            <span class="fw-nav-brand-tagline">Python Backend Developer</span>
+          </div>
+        </a>
+        <button class="fw-nav-toggle" id="fw-nav-toggle" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+        <ul class="fw-nav-links" id="fw-nav-links">
+          <li><a href="/index.html">About</a></li>
+          <li><a href="/resume.html">Resume</a></li>
+          <li><a href="/portfolio.html">Portfolio</a></li>
+          <li><a href="/blog.html" class="nav-active">Blog</a></li>
+          <li><a href="/contact.html">Contact</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <div class="page-wrapper">
+      <div class="page-content site-content">
+        <div class="content-area">
+          <div class="single-page-content">
+            <div class="content-wrapper">
+
+              <div class="project-page-header">
+                <a href="/blog.html" class="back-link">&larr; Back to Blog</a>
+                <h1>Firecracker vs gVisor: choosing a sandbox for AI agents</h1>
+                <p class="post-meta">
+                  <span>2026-12-28</span>
+                  &nbsp;·&nbsp;
+<span class="post-tag">AI Agents</span> <span class="post-tag">Sandboxing</span> <span class="post-tag">Firecracker</span> <span class="post-tag">gVisor</span>
+                </p>
+              </div>
+
+              <div class="post-cover" style="margin-bottom:32px;">
+                <img src="/img/blog/firecracker-vs-gvisor-agent-sandbox.jpg" alt="Firecracker vs gVisor: choosing a sandbox for AI agents"
+                     style="max-width:100%;height:auto;max-height:480px;display:block;margin:0 auto;border-radius:8px;box-shadow:0 2px 16px rgba(0,0,0,.1)">
+              </div>
+
+              <div class="post-body">
+<p>CVE-2026-31431 lets an unprivileged process write four bytes into the page cache of any readable file. That is root on most Linux distros shipped since 2017, and in a plain container it is a host escape. Firecracker and gVisor both contain it.</p>
+
+<p>So for agent sandboxes the question is which of the two, not whether. E2B, which runs Firecracker, published a detailed comparison this month.</p>
+
+<p>Firecracker</p>
+
+<ul>
+  <li>One microVM per sandbox, each with its own Linux kernel on KVM.</li>
+  <li>Docker and docker compose run unmodified.</li>
+  <li>Needs KVM, bare metal recommended. GPU passthrough is a developer preview, and no snapshots with a device attached.</li>
+  <li>Up to 125 ms to init, with 1 vCPU, 128 MiB and a minimal image on metal. Yours includes more steps.</li>
+</ul>
+
+<p>gVisor</p>
+
+<ul>
+  <li>A user-space kernel, the Sentry, written in Go. Ships as runsc, a drop-in for runc in Docker and Kubernetes.</li>
+  <li>Runs on cloud VMs without KVM. NVIDIA GPUs through nvproxy.</li>
+  <li>295 of 385 amd64 syscalls. No ext4 inside, partial iptables, no nested KVM.</li>
+  <li>Docker needs extra flags, and one of them lets sandboxed code craft arbitrary packets.</li>
+</ul>
+
+<p>Both had host escapes disclosed in 2026 and both shipped fixes. gVisor backports escape fixes to a release date, so a build pinned to one exact commit never receives them.</p>
+
+<p>My rule: an agent with a fixed, tested toolchain can live in gVisor. An agent that installs whatever each task needs and starts compose stacks wants a real kernel.</p>
+
+<p>Then measure startup yourself: API call to first output, your image, cold and from a snapshot, p50 and p99.</p>
+
+<h3>Sources</h3>
+<ul>
+  <li><a href="https://e2b.dev/resources/firecracker-vs-gvisor-for-ai-agent-sandboxes" target="_blank" rel="noopener">https://e2b.dev/resources/firecracker-vs-gvisor-for-ai-agent-sandboxes</a></li>
+</ul>
+              </div>
+
+              <div class="p-30"></div>
+              <a href="/blog.html" class="back-link">&larr; Back to Blog</a>
+
+            </div>
+          </div>
+
+          <footer class="site-footer clearfix">
+            <div class="footer-social">
+              <ul class="footer-social-links">
+                <li><a href="https://github.com/e1teck/" target="_blank">GitHub</a></li>
+                <li><a href="https://t.me/the_a1eks" target="_blank">Telegram</a></li>
+                <li><a href="https://twitter.com/Alexey38483641" target="_blank">Twitter</a></li>
+                <li><a href="https://www.linkedin.com/in/the-a1eks" target="_blank">LinkedIn</a></li>
+              </ul>
+            </div>
+            <div class="footer-copyrights">
+              <p>© 2020 Aleksei Ryzhkov. All rights reserved.</p>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+
+    <script src="/js/jquery-2.1.3.min.js"></script>
+    <script src="/js/imagesloaded.pkgd.min.js"></script>
+    <script src="/js/app.js"></script>
+  </body>
+</html>
